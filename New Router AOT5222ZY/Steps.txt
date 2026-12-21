@@ -1,0 +1,211 @@
+# Airtel AOT5222ZY – Router UI Unlock Guide
+
+## 1. Router Information
+
+| Parameter | Value |
+|---|---|
+| Router Model | AOT5222ZY |
+| Firmware | AOT5222ZY_R_1.3 |
+| Router IP | 192.168.1.1 |
+| Operating System | Windows 10/11 |
+| Shell | PowerShell (Administrator) |
+| Project | unlock-airtel-router |
+
+## 2. Required Software
+
+Check that these tools are installed:
+
+```powershell
+openssl version
+ssh -V
+py --version
+python --version
+```
+
+Required:
+- Python
+- OpenSSL
+- OpenSSH Client
+
+## 3. Open Project Directory
+
+Open PowerShell as Administrator:
+
+```powershell
+cd "C:\Users\taaan\OneDrive\TANMOY_ALL_DOCUMENTS\Airtel Router Unlock\New Router - Copy\unlock-airtel-router"
+```
+
+## 4. Check Existing Backups
+
+```powershell
+Get-ChildItem
+```
+
+Keep existing backup folders and configuration files safe.
+
+Never share `.env` because it contains router credentials.
+
+## 5. Enable SSH
+
+Execute:
+
+```powershell
+python .\enable_ssh.py
+```
+
+Enter the following when prompted:
+
+- Router IP: `192.168.1.1`
+- Username: `admin` (or your actual router login username)
+- Password: Your router web login password
+
+The script:
+1. Downloads the original router configuration.
+2. Decrypts the configuration backup.
+3. Changes the account UserLevel to 0.
+4. Enables remote management and LAN SSH.
+5. Encrypts the modified configuration.
+6. Restores the modified configuration.
+7. Reboots the router.
+
+When asked whether to add the SSH shortcut:
+
+```text
+Add this entry? [Y/n]:
+```
+
+Enter:
+
+```text
+y
+```
+
+This creates the SSH shortcut `airtel`.
+
+Wait for the router to reboot.
+
+## 6. Check Router Connectivity
+
+```powershell
+ping 192.168.1.1
+```
+
+Wait until the router responds.
+
+## 7. Test SSH Login
+
+```powershell
+ssh airtel
+```
+
+Enter your router account password.
+
+Successful login displays a BusyBox shell, for example:
+
+```text
+admin@OpenWrt:~#
+```
+
+Exit the shell:
+
+```bash
+exit
+```
+
+## 8. Unlock Router Web UI
+
+Execute:
+
+```powershell
+python .\unlock_ui.py
+```
+
+Enter your router account password when prompted.
+
+The script:
+1. Connects through SSH.
+2. Runs `/usr/bin/ccctest`.
+3. Sets `X_5067F0_DebugVersionFlag` to 1.
+4. Reads the flag back.
+5. Creates a persistent startup command in `/etc/rc.local`.
+6. Waits 90 seconds after reboot before applying the flag again.
+
+Successful output:
+
+```text
+SET X_5067F0_DebugVersionFlag: success
+GET X_5067F0_DebugVersionFlag: success
+Value=1
+UI flag enabled.
+UI startup script installed.
+```
+
+## 9. Open Unlocked Router UI
+
+Open:
+
+```text
+http://192.168.1.1
+```
+
+Press `Ctrl + F5` to refresh.
+
+The additional router settings should now be visible.
+
+## 10. Verify Startup Persistence
+
+```powershell
+ssh airtel "grep -A 12 -B 2 'BEGIN_UNLOCK_UI' /etc/rc.local"
+```
+
+Confirm that the unlock startup block exists.
+
+After future reboots, allow approximately 2–3 minutes for the UI unlock command to execute.
+
+## 11. Important Precautions
+
+- Keep original router backups.
+- Never interrupt router power during configuration restoration.
+- Keep `.env` and backup files private.
+- Do not expose SSH to the WAN.
+- The script enables LAN SSH; avoid unnecessary remote-management exposure.
+- Do not change PPPoE, WAN, VLAN or GPON settings unless necessary.
+- The router displayed a warning that no root password was defined. Treat SSH access as a security risk and do not expose it externally.
+
+## 12. Quick Commands for Next Time
+
+Open PowerShell and navigate to the project:
+
+```powershell
+cd "C:\Users\taaan\OneDrive\TANMOY_ALL_DOCUMENTS\Airtel Router Unlock\New Router - Copy\unlock-airtel-router"
+```
+
+Test connection:
+
+```powershell
+ping 192.168.1.1
+```
+
+SSH login:
+
+```powershell
+ssh airtel
+```
+
+Unlock UI (only if the debug flag needs restoring and SSH is working):
+
+```powershell
+python .\unlock_ui.py
+```
+
+**Important:** `enable_ssh.py` is normally a one-time setup. Do not repeatedly restore its modified configuration if SSH is already enabled. Check the current router state first.
+
+---
+
+**Last successful unlock:** 21 December 2026
+
+**Device:** Airtel AOT5222ZY
+
+**Firmware:** AOT5222ZY_R_1.3
+
+**Result:** SSH enabled, UI debug flag verified as 1, startup persistence installed.
